@@ -1,4 +1,3 @@
-import QRCode from "qrcode";
 import { inject as injectAnalytics, track } from "@vercel/analytics";
 import { isMissing, siteConfig } from "./site-config.js";
 import "./styles.css";
@@ -283,7 +282,7 @@ function renderThankYou() {
     <div class="thank-you-next"><h4>While you wait</h4>
       <p>${waitSentence.charAt(0).toUpperCase()}${waitSentence.slice(1)}.</p>
     </div>
-    <div class="thank-you-actions"><a class="button button-primary" href="#top">Scan the app QR code <span aria-hidden="true">↑</span></a><p>Your application is not access to the beta.</p></div>`;
+    <div class="thank-you-actions"><a class="button button-primary" href="#try-bookworm">Scan the app QR code <span aria-hidden="true">↓</span></a><p>Your application is not access to the beta.</p></div>`;
   wireConfigLinks();
   if (state.submitted) thankYou.querySelector("h3").focus({ preventScroll: true });
 }
@@ -309,6 +308,7 @@ async function submitApplication() {
 
 function wireConfigLinks() {
   const configByKey = {
+    app: siteConfig.appUrl,
     youtube: siteConfig.youtubeUrl,
     tiktok: siteConfig.tiktokUrl,
     privacy: siteConfig.privacyUrl,
@@ -333,21 +333,13 @@ function fillConfigText() {
     const value = siteConfig[node.dataset.configText];
     if (!isMissing(value)) node.textContent = value;
   });
-  const dates = { notify: siteConfig.notifyDate, betaStart: siteConfig.betaStartDate };
+  const dates = { notify: siteConfig.notifyDate };
   document.querySelectorAll("[data-date-sentence]").forEach((node) => {
     node.hidden = isMissing(dates[node.dataset.dateSentence]);
   });
   document.querySelectorAll("[data-date-fallback]").forEach((node) => {
     node.hidden = !isMissing(dates[node.dataset.dateFallback]);
   });
-}
-
-function setupHeroQR() {
-  const image = document.querySelector("[data-app-qr]");
-  if (isMissing(siteConfig.appUrl)) { image.hidden = true; return; }
-  QRCode.toDataURL(siteConfig.appUrl, { errorCorrectionLevel: "H", margin: 1, width: 320, color: { dark: "#05050b", light: "#ffffff" } })
-    .then((dataUrl) => { image.src = dataUrl; })
-    .catch(() => { image.hidden = true; });
 }
 
 document.querySelectorAll('a[href="#apply"]').forEach((link) => {
@@ -363,7 +355,6 @@ window.addEventListener("pagehide", () => {
 injectAnalytics();
 fillConfigText();
 wireConfigLinks();
-setupHeroQR();
 if (state.submitted) renderThankYou();
 else {
   countOnly("view", state.step);

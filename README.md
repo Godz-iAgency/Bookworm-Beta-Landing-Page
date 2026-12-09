@@ -1,6 +1,6 @@
 # Bookworm AI Founding Readers
 
-Mobile-first Bookworm AI beta landing page and seven-step Founding Readers application. The site uses the supplied Bookworm artwork and a QR code generated from the configured app destination. Form answers are sent to a same-origin Vercel function and stored in a Google Sheet. Partial answers are also kept in the browser so applicants can resume after a refresh.
+Mobile-first Bookworm AI beta landing page and seven-step Founding Readers application. The site uses the supplied Bookworm artwork and QR code image. Form answers are sent to a same-origin Vercel function and stored in a Google Sheet. Partial answers are also kept in the browser so applicants can resume after a refresh.
 
 ## Google Sheets setup
 
@@ -24,15 +24,15 @@ Set these in Vercel under Project Settings > Environment Variables, then redeplo
 
 | Variable | Example | Appears in | If blank |
 | --- | --- | --- | --- |
-| `VITE_APP_URL` | `https://bookworm-ai.app` | Hero poster QR code | Defaults to `https://bookworm-ai.app` (the address printed on the poster) |
-| `VITE_YOUTUBE_URL` | `https://www.youtube.com/@Christopher_GODZ-i_Downer` | Hero walkthrough button, thank-you screen | Defaults to the Bookworm YouTube channel |
+| `VITE_APP_URL` | `https://bookworm-ai.app/qr` | "Open Bookworm" button next to the QR code | Defaults to `https://bookworm-ai.app/qr`, the address inside the QR image |
+| `VITE_YOUTUBE_URL` | `https://www.youtube.com/@Christopher_GODZ-i_Downer` | Walkthrough link in the QR section, thank-you screen | Defaults to the Bookworm YouTube channel |
 | `VITE_TIKTOK_URL` | `https://www.tiktok.com/@bookworm_ai.app` | Thank-you screen | Defaults to `https://www.tiktok.com/@bookworm_ai.app` |
-| `VITE_NOTIFY_DATE` | `January 9, 2027` | Beta steps, FAQ, thank-you screen | Neutral wording without a date |
-| `VITE_BETA_START_DATE` | `January 12, 2027` | Beta steps | Sentence hidden |
+| `VITE_NOTIFY_DATE` | `December 28, 2026` | FAQ, thank-you screen | Neutral wording without a date |
+| `VITE_BETA_DATES` | `January 2 to February 1, 2027` | Hero | Defaults to `January 2 to February 1, 2027` |
 | `VITE_CONTACT_EMAIL` | `hello@example.com` | Footer and privacy page | Hidden |
 | `VITE_PRIVACY_URL` | `/privacy` | Footer Privacy link | Uses the built-in `/privacy` page |
 
-The built-in privacy page is `privacy.html`. Review its wording before launch.
+The QR code is a fixed image at `public/assets/bookworm-qr.png`. It opens `https://bookworm-ai.app/qr`. Replace the file to change it. The built-in privacy page is `privacy.html`. Review its wording before launch.
 
 ## Analytics
 
