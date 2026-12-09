@@ -25,7 +25,7 @@ Set these in Vercel under Project Settings > Environment Variables, then redeplo
 | Variable | Example | Appears in | If blank |
 | --- | --- | --- | --- |
 | `VITE_APP_URL` | `https://bookworm-ai.app` | Hero poster QR code | Defaults to `https://bookworm-ai.app` (the address printed on the poster) |
-| `VITE_YOUTUBE_URL` | `https://youtu.be/...` | Hero walkthrough button, thank-you screen | Button and link hidden |
+| `VITE_YOUTUBE_URL` | `https://www.youtube.com/@Christopher_GODZ-i_Downer` | Hero walkthrough button, thank-you screen | Defaults to the Bookworm YouTube channel |
 | `VITE_TIKTOK_URL` | `https://www.tiktok.com/@bookworm_ai.app` | Thank-you screen | Defaults to `https://www.tiktok.com/@bookworm_ai.app` |
 | `VITE_NOTIFY_DATE` | `January 9, 2027` | Beta steps, FAQ, thank-you screen | Neutral wording without a date |
 | `VITE_BETA_START_DATE` | `January 12, 2027` | Beta steps | Sentence hidden |
