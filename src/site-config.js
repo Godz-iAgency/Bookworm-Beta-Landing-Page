@@ -9,7 +9,7 @@ export const siteConfig = Object.freeze({
   // The poster artwork prints bookworm-ai.app, so it is the default QR destination.
   appUrl: read("VITE_APP_URL", "https://bookworm-ai.app"),
   youtubeUrl: read("VITE_YOUTUBE_URL"),
-  tiktokUrl: read("VITE_TIKTOK_URL"),
+  tiktokUrl: read("VITE_TIKTOK_URL", "https://www.tiktok.com/@bookworm_ai.app"),
   notifyDate: read("VITE_NOTIFY_DATE"),
   betaStartDate: read("VITE_BETA_START_DATE"),
   privacyUrl: read("VITE_PRIVACY_URL", "/privacy"),
