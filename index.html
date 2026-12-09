@@ -78,8 +78,8 @@
           </div>
           <ol class="steps-list">
             <li><span class="step-number">01</span><div><h3>Apply.</h3><p>It takes about 2 minutes.</p></div></li>
-            <li><span class="step-number">02</span><div><h3>We choose 30 readers.</h3><p>We will email you by <strong>{{NOTIFY_DATE}}</strong>.</p></div></li>
-            <li><span class="step-number">03</span><div><h3>Read one book a week for 4 weeks.</h3><p>About 15 to 20 minutes a day. The beta starts <strong>{{BETA_START_DATE}}</strong>.</p></div></li>
+            <li><span class="step-number">02</span><div><h3>We choose 30 readers.</h3><p><span data-date-sentence="notify">We will email you by <strong data-config-text="notifyDate"></strong>.</span><span data-date-fallback="notify">We will email every applicant with the result.</span></p></div></li>
+            <li><span class="step-number">03</span><div><h3>Read one book a week for 4 weeks.</h3><p>About 15 to 20 minutes a day.<span data-date-sentence="betaStart"> The beta starts <strong data-config-text="betaStartDate"></strong>.</span></p></div></li>
             <li><span class="step-number">04</span><div><h3>Tell us what worked.</h3><p>Share your thoughts with a short survey after each book.</p></div></li>
           </ol>
         </section>
@@ -130,7 +130,7 @@
             <details><summary>Is it really free?</summary><p>Yes. Selected readers get 30 days free. No card is needed and nothing is charged automatically.</p></details>
             <details><summary>What happens after 30 days?</summary><p>Your account becomes a regular free account. You can choose a plan or simply stop.</p></details>
             <details><summary>How are readers chosen?</summary><p>We read every application and choose people who read regularly, have a clear goal, and can commit to all 4 weeks.</p></details>
-            <details><summary>When will I hear back?</summary><p>By email by {{NOTIFY_DATE}}. Check your spam folder. If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p></details>
+            <details><summary>When will I hear back?</summary><p><span data-date-sentence="notify">By email by <strong data-config-text="notifyDate"></strong>.</span><span data-date-fallback="notify">By email, soon after applications close.</span> Check your spam folder. If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p></details>
             <details><summary>Which books can I read?</summary><p>Choose a nonfiction book you want to learn from.</p></details>
             <details><summary>What do I need?</summary><p>A phone or laptop with an internet connection.</p></details>
             <details><summary>What do you do with my email?</summary><p>We use it only to run the beta and contact you about it. We do not sell it.</p></details>
@@ -149,8 +149,8 @@
         <a class="footer-brand" href="#top">Bookworm AI</a>
         <p>Extract. Retain. Implement.</p>
         <nav aria-label="Footer links">
-          <a href="#" data-config-link="privacy">Privacy</a>
-          <a class="contact-placeholder" href="#" data-config-link="email">{{CONTACT_EMAIL}}</a>
+          <a href="/privacy" data-config-link="privacy">Privacy</a>
+          <a href="#" data-config-link="email" data-config-text="contactEmail" hidden></a>
         </nav>
       </footer>
     </div>

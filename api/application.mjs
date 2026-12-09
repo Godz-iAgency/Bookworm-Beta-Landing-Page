@@ -1,7 +1,10 @@
 import { randomUUID, createSign } from "node:crypto";
 import {
   HEADERS,
+  LAST_COLUMN,
   ValidationError,
+  headerRowStatus,
+  originIsAllowed,
   applicationRow,
   autoScoreFormula,
   selectExistingApplication,
@@ -28,13 +31,7 @@ function json(res, statusCode, body, headers = {}) {
 }
 
 function originAllowed(req) {
-  const origin = req.headers.origin;
-  if (!origin) return false;
-  const configured = process.env.SITE_ORIGIN;
-  const deployed = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-  const expected = configured || (deployed ? `https://${deployed}` : "");
-  if (expected) return origin === expected.replace(/\/$/, "");
-  return process.env.NODE_ENV !== "production" && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  return originIsAllowed(req.headers.origin, process.env);
 }
 
 function consumeRateLimit(ip) {
@@ -144,7 +141,7 @@ async function formatSheet(sheetId, hasFilter) {
 }
 
 async function ensureApplicationsSheet() {
-  let spreadsheet = await sheetsRequest("?fields=sheets(properties(sheetId,title,gridProperties(frozenRowCount)),basicFilter)");
+  let spreadsheet = await sheetsRequest("?fields=sheets(properties(sheetId,title,gridProperties(frozenRowCount,columnCount)),basicFilter)");
   let sheet = spreadsheet.sheets?.find((item) => item.properties.title === SHEET_NAME);
   if (!sheet) {
     try {
@@ -152,16 +149,21 @@ async function ensureApplicationsSheet() {
     } catch {
       // A simultaneous first request can create the tab. Fetch again below.
     }
-    spreadsheet = await sheetsRequest("?fields=sheets(properties(sheetId,title,gridProperties(frozenRowCount)),basicFilter)");
+    spreadsheet = await sheetsRequest("?fields=sheets(properties(sheetId,title,gridProperties(frozenRowCount,columnCount)),basicFilter)");
     sheet = spreadsheet.sheets?.find((item) => item.properties.title === SHEET_NAME);
   }
   if (!sheet) throw new Error("Could not create the Applications tab.");
 
-  const headerResult = await valuesGet(`${SHEET_RANGE}!A1:X1`);
-  const existingHeaders = headerResult.values?.[0] || [];
-  if (!existingHeaders.some((value) => String(value).trim())) {
-    await valuesUpdate(`${SHEET_RANGE}!A1:X1`, [HEADERS]);
-  } else if (HEADERS.some((header, index) => existingHeaders[index] !== header)) {
+  const headerResult = await valuesGet(`${SHEET_RANGE}!A1:${LAST_COLUMN}1`);
+  const headerStatus = headerRowStatus(headerResult.values?.[0]);
+  const columnCount = sheet.properties.gridProperties?.columnCount || 0;
+  if (columnCount && columnCount < HEADERS.length) {
+    await sheetsRequest(":batchUpdate", { method: "POST", body: { requests: [{ appendDimension: { sheetId: sheet.properties.sheetId, dimension: "COLUMNS", length: HEADERS.length - columnCount } }] } });
+  }
+  if (headerStatus === "empty" || headerStatus === "upgrade") {
+    await valuesUpdate(`${SHEET_RANGE}!A1:${LAST_COLUMN}1`, [HEADERS]);
+    if (headerStatus === "upgrade") sheetInitialized = false;
+  } else if (headerStatus === "different") {
     throw new Error("The Applications tab has a different header row. Keep the existing data and make its first row match the supplied header list.");
   }
   if (!sheetInitialized) {
@@ -181,7 +183,7 @@ async function writeApplication(application) {
   const now = new Date().toISOString();
   let existingRow = existing?.row || [];
   if (existing) {
-    const fullRow = await valuesGet(`${SHEET_RANGE}!A${existing.rowNumber}:X${existing.rowNumber}`);
+    const fullRow = await valuesGet(`${SHEET_RANGE}!A${existing.rowNumber}:${LAST_COLUMN}${existing.rowNumber}`);
     existingRow = fullRow.values?.[0] || existing.row;
   }
   const applicationId = existingRow?.[0] || application.applicationId || randomUUID();
@@ -192,14 +194,15 @@ async function writeApplication(application) {
     status: application.action === "submit" ? "Applied" : "Started",
     answers: application.answers,
     linkSource: application.linkSource,
+    step: application.step,
   });
 
   let rowNumber = existing?.rowNumber;
-  if (rowNumber) await valuesUpdate(`${SHEET_RANGE}!A${rowNumber}:X${rowNumber}`, [values], "RAW");
+  if (rowNumber) await valuesUpdate(`${SHEET_RANGE}!A${rowNumber}:${LAST_COLUMN}${rowNumber}`, [values], "RAW");
   else {
-    const appended = await valuesAppend(`${SHEET_RANGE}!A:X`, [values]);
+    const appended = await valuesAppend(`${SHEET_RANGE}!A:${LAST_COLUMN}`, [values]);
     const updatedRange = appended.updates?.updatedRange || "";
-    rowNumber = Number(updatedRange.match(/!A(\d+):X\d+$/)?.[1]);
+    rowNumber = Number(updatedRange.match(/!A(\d+):[A-Z]+\d+$/)?.[1]);
     if (!Number.isInteger(rowNumber) || rowNumber < 2) throw new Error("The new application row could not be confirmed.");
   }
   await valuesBatchUpdate([

@@ -1,11 +1,19 @@
+// Site values come from Vercel environment variables (Project Settings > Environment Variables).
+// Vite reads variables that start with VITE_ at build time, so redeploy after changing them.
+// A value left empty falls back to the default below. Empty links stay disabled instead of
+// opening a broken address.
+const env = import.meta.env ?? {};
+const read = (key, fallback = "") => String(env[key] ?? "").trim() || fallback;
+
 export const siteConfig = Object.freeze({
-  appUrl: "{{APP_URL}}",
-  youtubeUrl: "{{YOUTUBE_URL}}",
-  tiktokUrl: "{{TIKTOK_URL}}",
-  notifyDate: "{{NOTIFY_DATE}}",
-  betaStartDate: "{{BETA_START_DATE}}",
-  privacyUrl: "{{PRIVACY_URL}}",
-  contactEmail: "{{CONTACT_EMAIL}}",
+  // The poster artwork prints bookworm-ai.app, so it is the default QR destination.
+  appUrl: read("VITE_APP_URL", "https://bookworm-ai.app"),
+  youtubeUrl: read("VITE_YOUTUBE_URL"),
+  tiktokUrl: read("VITE_TIKTOK_URL"),
+  notifyDate: read("VITE_NOTIFY_DATE"),
+  betaStartDate: read("VITE_BETA_START_DATE"),
+  privacyUrl: read("VITE_PRIVACY_URL", "/privacy"),
+  contactEmail: read("VITE_CONTACT_EMAIL"),
 });
 
-export const isPlaceholder = (value) => /^\{\{[A-Z_]+\}\}$/.test(value);
+export const isMissing = (value) => !value || /^\{\{[A-Z_]+\}\}$/.test(value);

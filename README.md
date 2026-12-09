@@ -7,30 +7,38 @@ Mobile-first Bookworm AI beta landing page and seven-step Founding Readers appli
 1. Create a Google Cloud service account and enable the Google Sheets API for its project.
 2. Use the spreadsheet you provided. Its ID is prefilled in `.env.example` as `1EcG7o3WW81JJM0tnWVglsh5pnizZDF0oTGfbP-PE8Sg`.
 3. Share the spreadsheet with the service account email as **Editor**.
-4. Add these environment variables in Vercel Project Settings, under Environment Variables:
+4. Add these private environment variables in Vercel Project Settings, under Environment Variables:
    - `GOOGLE_SHEETS_CLIENT_EMAIL`: service account email.
    - `GOOGLE_SHEETS_PRIVATE_KEY`: private key from the service account JSON. Paste the full key; Vercel can preserve the newlines. Literal `\n` separators are also supported.
    - `GOOGLE_SHEETS_SPREADSHEET_ID`: spreadsheet ID.
-   - `SITE_ORIGIN`: deployed site origin, such as `https://your-custom-domain.example`. Use the origin only, without a path. If omitted, the function uses Vercel's production URL or deployment URL.
-5. Redeploy after adding the variables. On the first application save, the function creates the `Applications` tab if needed, writes the supplied header row if it is empty, freezes and bolds the header, adds a filter, and adds the Decision dropdown. It never clears the sheet.
+   - `SITE_ORIGIN` (optional): your custom domain, such as `https://join.example.com`. Use the origin only, without a path. Separate several domains with commas. The function always allows the project's own Vercel URLs, so this is needed only for a custom domain.
+5. Redeploy after adding the variables. On the first application save, the function creates the `Applications` tab if needed, writes the supplied header row if it is empty, freezes and bolds the header, adds a filter, and adds the Decision dropdown. It never clears the sheet. If the tab was created by an earlier version without the `Last Step Saved` column, the function adds that column header at the end.
 
 Each row includes formulas in Auto Score and Total Score. The founder-entered score, decision, invitation, confirmation, signup, and notes columns are preserved when an applicant updates their answers. User answers are written as raw cell values, so text that begins with `=` is not evaluated as a sheet formula.
 
 The function rate-limits by IP in process memory, uses an invisible honeypot and a minimum completion time, and allows requests only from the configured site origin. It reads existing rows by ApplicationID and normalized email before writing, and serializes writes inside one function instance. Google Sheets does not offer a unique constraint or cross-instance transaction, so simultaneous duplicate submissions handled by separate serverless instances can still race. For strict race-proof uniqueness, a shared database with a unique email index would be needed.
 
-## Site values to replace
+## Site values (set in Vercel, no code edits)
 
-Edit `src/site-config.js`. Replace each exact placeholder token with its real value. The hero QR is generated from `{{APP_URL}}`; until replaced, it encodes that literal token. Unconfigured links remain disabled rather than opening an invalid address.
+Set these in Vercel under Project Settings > Environment Variables, then redeploy. They are public values that appear on the page. Vite reads them at build time, so a change needs a new deployment. A blank value hides that item instead of showing a broken link or a placeholder.
 
-| Placeholder | Appears in |
-| --- | --- |
-| `{{APP_URL}}` | Hero poster QR code |
-| `{{YOUTUBE_URL}}` | Hero walkthrough link and thank-you screen |
-| `{{TIKTOK_URL}}` | Thank-you screen |
-| `{{NOTIFY_DATE}}` | Beta steps, FAQ, and thank-you screen |
-| `{{BETA_START_DATE}}` | Beta steps |
-| `{{PRIVACY_URL}}` | Footer Privacy link |
-| `{{CONTACT_EMAIL}}` | Footer contact link |
+| Variable | Example | Appears in | If blank |
+| --- | --- | --- | --- |
+| `VITE_APP_URL` | `https://bookworm-ai.app` | Hero poster QR code | Defaults to `https://bookworm-ai.app` (the address printed on the poster) |
+| `VITE_YOUTUBE_URL` | `https://youtu.be/...` | Hero walkthrough button, thank-you screen | Button and link hidden |
+| `VITE_TIKTOK_URL` | `https://www.tiktok.com/@...` | Thank-you screen | Link hidden |
+| `VITE_NOTIFY_DATE` | `January 9, 2027` | Beta steps, FAQ, thank-you screen | Neutral wording without a date |
+| `VITE_BETA_START_DATE` | `January 12, 2027` | Beta steps | Sentence hidden |
+| `VITE_CONTACT_EMAIL` | `hello@example.com` | Footer and privacy page | Hidden |
+| `VITE_PRIVACY_URL` | `/privacy` | Footer Privacy link | Uses the built-in `/privacy` page |
+
+The built-in privacy page is `privacy.html`. Review its wording before launch.
+
+## Analytics
+
+The site loads Vercel Web Analytics. Turn it on in the Vercel project under the Analytics tab. Page views, referrers, and countries are available on every plan. The form also sends two custom events, `Application Step Viewed` (with the step number and link source) and `Application Submitted`; Vercel shows custom events only on paid plans. No names, emails, or answers are sent to analytics.
+
+The sheet itself is the most complete funnel: every applicant row has `Status` (Started or Applied), `Link Source`, and `Last Step Saved`, so you can filter to see where people stopped.
 
 ## Local development and checks
 
@@ -43,9 +51,9 @@ npm run build
 
 The Vite development server shows the site. Form saves require the Google service-account environment variables and a spreadsheet shared with that account. To exercise the serverless endpoint locally, run the project with `vercel dev` after installing the Vercel CLI and signing in.
 
-The automated tests cover server-side validation and duplicate-email row selection. The spreadsheet ID is now prefilled, but the `Applications` tab and a test row have not been created because this session has no connected Google Sheets editing session or service-account credentials. After connecting Sheets and setting the service-account variables, submit a test application and confirm the row and formulas appear in the `Applications` tab.
+The automated tests cover server-side validation, duplicate-email row selection, the furthest-step column, header upgrades, and the allowed-origin rules. After setting the service-account variables, submit a test application and confirm the row and formulas appear in the `Applications` tab.
 
 ## Deploy to Vercel
 
-Import this folder as a Vercel project. Keep the build command `npm run build` and output directory `dist` (also recorded in `vercel.json`). Add the spreadsheet variables and `SITE_ORIGIN`, replace the site placeholders, deploy, then submit a test application and confirm the row in Google Sheets before sharing the page.
+Import this folder as a Vercel project. Keep the build command `npm run build` and output directory `dist` (also recorded in `vercel.json`). Add the spreadsheet variables, the `VITE_` site values, and `SITE_ORIGIN` if you use a custom domain, deploy, then submit a test application and confirm the row in Google Sheets before sharing the page.
 
