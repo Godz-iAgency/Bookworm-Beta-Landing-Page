@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  HEADERS,
+  LAST_COLUMN,
+  headerRowStatus,
+  originIsAllowed,
   ValidationError,
   applicationRow,
   normalizeEmail,
@@ -102,4 +106,32 @@ test("reapplications preserve founder-entered scores, decisions, and notes", () 
   assert.equal(row[17], 8);
   assert.equal(row[18], "Selected");
   assert.equal(row[23], "Follow up");
+});
+
+test("records the furthest step reached without moving backward", () => {
+  const first = applicationRow({ applicationId: "a", now: "t1", status: "Started", answers: {}, linkSource: "", step: 4 });
+  assert.equal(first[24], 4);
+  const later = applicationRow({ existingRow: first, applicationId: "a", now: "t2", status: "Started", answers: {}, linkSource: "", step: 2 });
+  assert.equal(later[24], 4);
+  assert.equal(HEADERS[24], "Last Step Saved");
+  assert.equal(LAST_COLUMN, "Y");
+});
+
+test("header row status accepts the older 24-column header and rejects other headers", () => {
+  assert.equal(headerRowStatus([]), "empty");
+  assert.equal(headerRowStatus(HEADERS), "current");
+  assert.equal(headerRowStatus(HEADERS.slice(0, 24)), "upgrade");
+  assert.equal(headerRowStatus(["Name", "Email"]), "different");
+});
+
+test("allows the configured domain, Vercel URLs, and no unknown origins", () => {
+  const env = { NODE_ENV: "production", VERCEL: "1", SITE_ORIGIN: "https://join.example.com/, https://www.example.com", VERCEL_PROJECT_PRODUCTION_URL: "bookworm.vercel.app", VERCEL_URL: "bookworm-abc.vercel.app" };
+  assert.equal(originIsAllowed("https://join.example.com", env), true);
+  assert.equal(originIsAllowed("https://www.example.com", env), true);
+  assert.equal(originIsAllowed("https://bookworm.vercel.app", env), true);
+  assert.equal(originIsAllowed("https://bookworm-abc.vercel.app", env), true);
+  assert.equal(originIsAllowed("https://evil.example", env), false);
+  assert.equal(originIsAllowed("http://localhost:5173", env), false);
+  assert.equal(originIsAllowed("http://localhost:5173", { NODE_ENV: "development" }), true);
+  assert.equal(originIsAllowed(undefined, env), false);
 });

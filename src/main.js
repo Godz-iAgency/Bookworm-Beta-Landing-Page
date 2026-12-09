@@ -1,5 +1,5 @@
-import QRCode from "qrcode";
-import { isPlaceholder, siteConfig } from "./site-config.js";
+import { inject as injectAnalytics, track } from "@vercel/analytics";
+import { isMissing, siteConfig } from "./site-config.js";
 import "./styles.css";
 
 const STORAGE_KEY = "bookworm-founding-readers-v1";
@@ -54,7 +54,15 @@ const applicationContent = document.getElementById("application-content");
 const thankYou = document.getElementById("thank-you");
 const honeypot = document.querySelector(".honeypot");
 
+function trackEvent(name, data) {
+  // Vercel Web Analytics custom events. Page views work on every plan; custom
+  // events need a Vercel Pro plan and are ignored otherwise. No answers or emails are sent.
+  try { track(name, data); } catch { /* Analytics must never block the form. */ }
+}
+
 function countOnly(eventName, stepNumber = 0) {
+  if (eventName === "view") trackEvent("Application Step Viewed", { step: stepNumber, source: state.linkSource || "direct" });
+  if (eventName === "complete") trackEvent("Application Submitted", { source: state.linkSource || "direct" });
   const counts = safeRead(ANALYTICS_KEY, { views: {}, dropoffs: {}, completions: 0 });
   if (eventName === "view") counts.views[stepNumber] = (counts.views[stepNumber] || 0) + 1;
   if (eventName === "dropoff") counts.dropoffs[stepNumber] = (counts.dropoffs[stepNumber] || 0) + 1;
@@ -259,14 +267,22 @@ async function saveAndAdvance() {
 function renderThankYou() {
   applicationContent.hidden = true;
   thankYou.hidden = false;
+  const notifyLine = isMissing(siteConfig.notifyDate)
+    ? "We will email you with the result."
+    : `We will email you by <strong>${esc(siteConfig.notifyDate)}</strong>.`;
+  const waitItems = ["scan the QR code to try the app"];
+  if (!isMissing(siteConfig.youtubeUrl)) waitItems.push('<a href="#" data-config-link="youtube" target="_blank" rel="noopener noreferrer" aria-label="Watch the 5-minute Bookworm AI walkthrough on YouTube">watch the 5-minute walkthrough</a>');
+  if (!isMissing(siteConfig.tiktokUrl)) waitItems.push('<a href="#" data-config-link="tiktok" target="_blank" rel="noopener noreferrer">follow along on TikTok</a>');
+  const waitSentence = waitItems.length === 1 ? waitItems[0]
+    : `${waitItems.slice(0, -1).join(", ")}${waitItems.length > 2 ? "," : ""} and ${waitItems[waitItems.length - 1]}`;
   thankYou.innerHTML = `<div class="thank-you-mark" aria-hidden="true">✓</div>
     <p class="eyebrow">FOUNDING READERS APPLICATION</p>
     <h3 tabindex="-1">You are on the list.</h3>
-    <p>Thank you. We will email you by <strong>${esc(siteConfig.notifyDate)}</strong>. If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p>
+    <p>Thank you. ${notifyLine} If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p>
     <div class="thank-you-next"><h4>While you wait</h4>
-      <p>Scan the QR code to try the app, <a href="#" data-config-link="youtube" target="_blank" rel="noopener noreferrer" aria-label="Watch the 5-minute Bookworm AI walkthrough on YouTube">watch the 5-minute walkthrough</a>, and <a href="#" data-config-link="tiktok" target="_blank" rel="noopener noreferrer">follow along on TikTok</a>.</p>
+      <p>${waitSentence.charAt(0).toUpperCase()}${waitSentence.slice(1)}.</p>
     </div>
-    <div class="thank-you-actions"><a class="button button-primary" href="#top">Scan the app QR code <span aria-hidden="true">↑</span></a><p>Your application is not access to the beta.</p></div>`;
+    <div class="thank-you-actions"><a class="button button-primary" href="#try-bookworm">Scan the app QR code <span aria-hidden="true">↓</span></a><p>Your application is not access to the beta.</p></div>`;
   wireConfigLinks();
   if (state.submitted) thankYou.querySelector("h3").focus({ preventScroll: true });
 }
@@ -292,6 +308,7 @@ async function submitApplication() {
 
 function wireConfigLinks() {
   const configByKey = {
+    app: siteConfig.appUrl,
     youtube: siteConfig.youtubeUrl,
     tiktok: siteConfig.tiktokUrl,
     privacy: siteConfig.privacyUrl,
@@ -300,24 +317,29 @@ function wireConfigLinks() {
   document.querySelectorAll("[data-config-link]").forEach((link) => {
     const key = link.dataset.configLink;
     const value = configByKey[key];
-    if (isPlaceholder(value)) {
+    if (isMissing(value)) {
+      // Hide links that have no destination yet, so visitors never see a dead button.
       link.removeAttribute("href");
-      link.setAttribute("aria-disabled", "true");
-      link.setAttribute("title", `Add ${value} to src/site-config.js to enable this link.`);
-      link.classList.add("is-unconfigured");
+      link.hidden = true;
       return;
     }
-    link.removeAttribute("aria-disabled");
-    link.classList.remove("is-unconfigured");
+    link.hidden = false;
     link.href = key === "email" ? `mailto:${value}` : value;
   });
 }
 
-function setupHeroQR() {
-  const image = document.querySelector("[data-app-qr]");
-  QRCode.toDataURL(siteConfig.appUrl, { errorCorrectionLevel: "H", margin: 1, width: 320, color: { dark: "#05050b", light: "#ffffff" } })
-    .then((dataUrl) => { image.src = dataUrl; })
-    .catch(() => { image.hidden = true; });
+function fillConfigText() {
+  document.querySelectorAll("[data-config-text]").forEach((node) => {
+    const value = siteConfig[node.dataset.configText];
+    if (!isMissing(value)) node.textContent = value;
+  });
+  const dates = { notify: siteConfig.notifyDate };
+  document.querySelectorAll("[data-date-sentence]").forEach((node) => {
+    node.hidden = isMissing(dates[node.dataset.dateSentence]);
+  });
+  document.querySelectorAll("[data-date-fallback]").forEach((node) => {
+    node.hidden = !isMissing(dates[node.dataset.dateFallback]);
+  });
 }
 
 document.querySelectorAll('a[href="#apply"]').forEach((link) => {
@@ -330,8 +352,9 @@ window.addEventListener("pagehide", () => {
   if (!state.submitted) countOnly("dropoff", state.step);
 });
 
+injectAnalytics();
+fillConfigText();
 wireConfigLinks();
-setupHeroQR();
 if (state.submitted) renderThankYou();
 else {
   countOnly("view", state.step);

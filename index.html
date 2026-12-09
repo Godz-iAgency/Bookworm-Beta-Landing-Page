@@ -22,32 +22,18 @@
         <section class="hero section-wrap" aria-labelledby="hero-title">
           <div class="hero-copy">
             <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Founding Readers Beta <span class="eyebrow-divider" aria-hidden="true">/</span> 30 free spots</p>
-            <h1 id="hero-title"><span>Extract.</span> <span>Retain.</span> <span>Implement.</span></h1>
-            <p class="hero-subhead">Bookworm AI turns any nonfiction book into a personalized 7-day course. Pull out the ideas that matter, remember them, and put them to work on your goals.</p>
-            <p class="hero-brand-line">Make your book smarter.</p>
+            <h1 id="hero-title">Sign up for the Bookworm <span>30-day beta test.</span></h1>
+            <p class="hero-subhead">Free from <strong data-config-text="betaDates"></strong>. Read one nonfiction book a week, and Bookworm AI turns each one into a personalized 7-day course.</p>
             <div class="hero-actions">
               <a class="button button-primary" href="#apply">Apply for a free spot <span aria-hidden="true">↘</span></a>
-              <a class="button button-quiet" href="#" data-config-link="youtube" target="_blank" rel="noopener noreferrer" aria-label="Watch the 5-minute Bookworm AI walkthrough on YouTube">Watch the 5-minute walkthrough <span aria-hidden="true">↗</span></a>
-            </div>
-            <div class="hero-facts" aria-label="Course details">
-              <span>15 to 20 minutes a day</span><i aria-hidden="true"></i><span>English, Spanish, French</span><i aria-hidden="true"></i><span>Phone or laptop</span>
             </div>
           </div>
-
-          <figure class="hero-visual">
-            <div class="poster-frame">
-              <img class="hero-poster" src="/assets/bookworm-poster.webp" alt="Phone showing the Bookworm AI app with a QR code to open it." width="900" height="1125" fetchpriority="high" />
-              <img class="poster-qr" data-app-qr alt="QR code. Scan to open Bookworm AI on your phone." width="280" height="280" />
-            </div>
-            <figcaption>Scan to try the app on your phone.</figcaption>
-          </figure>
-          <a class="scroll-cue" href="#pillars"><span aria-hidden="true">↓</span> Explore the experience</a>
         </section>
 
         <section class="section-wrap pillars-section" id="pillars" aria-labelledby="pillars-title">
           <div class="section-heading">
-            <p class="eyebrow">A better way to read</p>
-            <h2 id="pillars-title">Three steps from page to practice.</h2>
+            <p class="eyebrow">Three steps from page to practice</p>
+            <h2 id="pillars-title" class="gradient-title"><span>Extract.</span> <span>Retain.</span> <span>Implement.</span></h2>
           </div>
           <div class="pillar-grid">
             <article class="pillar-card pillar-extract">
@@ -69,19 +55,6 @@
               <p>Every lesson ends with actions you can take in the next 24 hours, shaped around your own goals.</p>
             </article>
           </div>
-        </section>
-
-        <section class="section-wrap beta-section" id="how-it-works" aria-labelledby="beta-title">
-          <div class="section-heading">
-            <p class="eyebrow">A four-week reading journey</p>
-            <h2 id="beta-title">How the beta works.</h2>
-          </div>
-          <ol class="steps-list">
-            <li><span class="step-number">01</span><div><h3>Apply.</h3><p>It takes about 2 minutes.</p></div></li>
-            <li><span class="step-number">02</span><div><h3>We choose 30 readers.</h3><p>We will email you by <strong>{{NOTIFY_DATE}}</strong>.</p></div></li>
-            <li><span class="step-number">03</span><div><h3>Read one book a week for 4 weeks.</h3><p>About 15 to 20 minutes a day. The beta starts <strong>{{BETA_START_DATE}}</strong>.</p></div></li>
-            <li><span class="step-number">04</span><div><h3>Tell us what worked.</h3><p>Share your thoughts with a short survey after each book.</p></div></li>
-          </ol>
         </section>
 
         <section class="section-wrap offer-section" aria-labelledby="offer-title">
@@ -121,6 +94,22 @@
           </div>
         </section>
 
+        <section class="section-wrap try-section" id="try-bookworm" aria-labelledby="try-title">
+          <div class="try-copy">
+            <p class="eyebrow">Want to try it first?</p>
+            <h2 id="try-title">Check out Bookworm before the beta.</h2>
+            <p>Scan the QR code to watch a walkthrough or start a 7-day free trial. You do not need to be in the beta to try it.</p>
+            <div class="try-links">
+              <a class="button button-quiet" href="#" data-config-link="app" target="_blank" rel="noopener noreferrer">On your phone? Open Bookworm <span aria-hidden="true">↗</span></a>
+              <a class="text-link" href="#" data-config-link="youtube" target="_blank" rel="noopener noreferrer">Watch the walkthrough on YouTube <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <figure class="try-qr">
+            <img src="/assets/bookworm-qr.png" alt="QR code. Scan to open Bookworm AI on your phone." width="240" height="240" loading="lazy" />
+            <figcaption>Scan with your phone camera.</figcaption>
+          </figure>
+        </section>
+
         <section class="section-wrap faq-section" aria-labelledby="faq-title">
           <div class="section-heading">
             <p class="eyebrow">A few useful details</p>
@@ -130,9 +119,9 @@
             <details><summary>Is it really free?</summary><p>Yes. Selected readers get 30 days free. No card is needed and nothing is charged automatically.</p></details>
             <details><summary>What happens after 30 days?</summary><p>Your account becomes a regular free account. You can choose a plan or simply stop.</p></details>
             <details><summary>How are readers chosen?</summary><p>We read every application and choose people who read regularly, have a clear goal, and can commit to all 4 weeks.</p></details>
-            <details><summary>When will I hear back?</summary><p>By email by {{NOTIFY_DATE}}. Check your spam folder. If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p></details>
-            <details><summary>Which books can I read?</summary><p>Choose a nonfiction book you want to learn from.</p></details>
-            <details><summary>What do I need?</summary><p>A phone or laptop with an internet connection.</p></details>
+            <details><summary>When will I hear back?</summary><p><span data-date-sentence="notify">By email by <strong data-config-text="notifyDate"></strong>.</span><span data-date-fallback="notify">By email, soon after applications close.</span> Check your spam folder. If you are selected, we will ask you to reply YES within 48 hours to hold your spot.</p></details>
+            <details><summary>Which books can I read?</summary><p>Choose from more than 1,000 nonfiction books. Browse topics like sales, negotiation, human nature, money, business, relentlessness, psychology, and philosophy, or explore the full library and the personal development section. You can also enter any nonfiction book of your own.</p></details>
+            <details><summary>What do I need?</summary><p>A tablet works best because it feels the most like reading a book. A phone or laptop with an internet connection works too.</p></details>
             <details><summary>What do you do with my email?</summary><p>We use it only to run the beta and contact you about it. We do not sell it.</p></details>
           </div>
         </section>
@@ -149,8 +138,8 @@
         <a class="footer-brand" href="#top">Bookworm AI</a>
         <p>Extract. Retain. Implement.</p>
         <nav aria-label="Footer links">
-          <a href="#" data-config-link="privacy">Privacy</a>
-          <a class="contact-placeholder" href="#" data-config-link="email">{{CONTACT_EMAIL}}</a>
+          <a href="/privacy" data-config-link="privacy">Privacy</a>
+          <a href="#" data-config-link="email" data-config-text="contactEmail" hidden></a>
         </nav>
       </footer>
     </div>
