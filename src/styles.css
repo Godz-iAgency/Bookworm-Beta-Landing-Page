@@ -31,6 +31,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .section-wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
 .site-header { width: min(1240px, calc(100% - 40px)); height: 82px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(176, 187, 229, .12); }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+/* Round back arrow to the Bookworm landing page, matching the app's own back button. */
+.header-start { display: flex; align-items: center; gap: 12px; }
+.back-home { position: relative; flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .05); color: rgba(255, 255, 255, .8); text-decoration: none; transition: background .2s, color .2s; }
+.back-home::before { content: ""; position: absolute; inset: -12px -8px -12px -16px; }
+.back-home:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .brand > img:first-child { width: 34px; height: 34px; object-fit: contain; }
 .brand-wordmark { width: 148px; height: auto; }
 .header-link { color: #e9eafa; text-decoration: none; border: 1px solid rgba(223, 226, 250, .25); border-radius: 999px; padding: 10px 17px; font-size: .88rem; transition: border-color .2s, background .2s; }
