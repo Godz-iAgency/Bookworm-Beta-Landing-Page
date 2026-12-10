@@ -6,6 +6,8 @@ import {
   headerRowStatus,
   originIsAllowed,
   applicationRow,
+  applicationsOpenOnServer,
+  APPLICATIONS_CLOSED_MESSAGE,
   autoScoreFormula,
   selectExistingApplication,
   totalScoreFormula,
@@ -222,6 +224,7 @@ function limitedApplicationWrite(application) {
 export async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { message: "Use POST to save an application." }, { Allow: "POST" });
   if (!originAllowed(req)) return json(res, 403, { message: "This request origin is not allowed." });
+  if (!applicationsOpenOnServer()) return json(res, 410, { message: APPLICATIONS_CLOSED_MESSAGE });
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const ip = forwarded || req.socket?.remoteAddress || "unknown";
   if (!consumeRateLimit(ip)) return json(res, 429, { message: "Too many attempts from this connection. Please wait a little and try again." });
