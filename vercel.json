@@ -8,6 +8,10 @@
     }
   },
   "cleanUrls": true,
+  "rewrites": [
+    { "source": "/beta", "destination": "/" },
+    { "source": "/beta/:path*", "destination": "/:path*" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
