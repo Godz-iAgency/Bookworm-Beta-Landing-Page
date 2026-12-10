@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  APPLICATIONS_CLOSE_SERVER_AT,
+  applicationsOpenOnServer,
+  applicationsOpenForReader,
   HEADERS,
   LAST_COLUMN,
   headerRowStatus,
@@ -134,4 +137,36 @@ test("allows the configured domain, Vercel URLs, and no unknown origins", () => 
   assert.equal(originIsAllowed("http://localhost:5173", env), false);
   assert.equal(originIsAllowed("http://localhost:5173", { NODE_ENV: "development" }), true);
   assert.equal(originIsAllowed(undefined, env), false);
+});
+
+test("applications close at the end of December 28, 2026", () => {
+  assert.equal(applicationsOpenForReader(new Date(2026, 11, 28, 23, 59, 59).getTime()), true);
+  assert.equal(applicationsOpenForReader(new Date(2026, 11, 29, 0, 0, 0).getTime()), false);
+  assert.equal(APPLICATIONS_CLOSE_SERVER_AT, Date.UTC(2026, 11, 29, 12, 0, 0));
+  // Midnight starting December 29 in Hawaii, the last US time zone, is 10:00 UTC: still open on the server.
+  assert.equal(applicationsOpenOnServer(Date.UTC(2026, 11, 29, 9, 59, 0)), true);
+  assert.equal(applicationsOpenOnServer(Date.UTC(2026, 11, 29, 12, 0, 0)), false);
+  assert.equal(applicationsOpenOnServer(Date.UTC(2027, 0, 5)), false);
+});
+
+test("after the close the server refuses a save before touching anything", async () => {
+  const { handler } = await import("../api/application.mjs");
+  const realNow = Date.now;
+  Date.now = () => Date.UTC(2026, 11, 30);
+  try {
+    let status = 0;
+    let body = "";
+    const res = { setHeader() {}, end(text) { body = text; }, set statusCode(code) { status = code; }, get statusCode() { return status; } };
+    const req = {
+      method: "POST",
+      headers: { origin: "http://localhost:3000" },
+      socket: { remoteAddress: "127.0.0.1" },
+      body: { action: "save", step: 1, answers: { firstName: "A", email: "a@example.com", consent: true } },
+    };
+    await handler(req, res);
+    assert.equal(status, 410);
+    assert.match(JSON.parse(body).message, /closed on December 28/);
+  } finally {
+    Date.now = realNow;
+  }
 });

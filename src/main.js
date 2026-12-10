@@ -1,5 +1,6 @@
 import { inject as injectAnalytics, track } from "@vercel/analytics";
 import { isMissing, siteConfig } from "./site-config.js";
+import { applicationsOpenForReader } from "../lib/application.mjs";
 import "./styles.css";
 
 const STORAGE_KEY = "bookworm-founding-readers-v1";
@@ -287,6 +288,36 @@ function renderThankYou() {
   if (state.submitted) thankYou.querySelector("h3").focus({ preventScroll: true });
 }
 
+// After December 28: no form, a plain thank-you, and the way into Bookworm for anyone who still wants
+// to try it. Someone who already applied still sees their own thank-you instead. Only the local
+// development server can preview this early (?preview-closed); a published page never can.
+const applicationsClosed = !applicationsOpenForReader()
+  || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("preview-closed"));
+
+function renderClosed() {
+  document.querySelectorAll(".header-link").forEach((link) => { link.hidden = true; });
+  document.querySelectorAll(".hero-actions .button-primary").forEach((link) => {
+    link.innerHTML = 'Applications are closed <span aria-hidden="true">↘</span>';
+  });
+  const intro = document.querySelector(".application-intro");
+  if (intro) {
+    intro.querySelector("h2").textContent = "Applications are closed.";
+    intro.querySelector("h2 + p").textContent = "Thank you to everyone who applied.";
+    const promise = intro.querySelector(".application-promise");
+    if (promise) promise.hidden = true;
+  }
+  applicationContent.hidden = true;
+  thankYou.hidden = false;
+  thankYou.innerHTML = `<div class="thank-you-mark" aria-hidden="true">✓</div>
+    <p class="eyebrow">FOUNDING READERS BETA</p>
+    <h3 tabindex="-1">The 30 spots are being chosen.</h3>
+    <p>Applications closed on December 28. If you applied, watch your email for news about your spot.</p>
+    <div class="thank-you-next"><h4>Want to try Bookworm now?</h4>
+      <p>You do not need the beta. Day 1 of your first book is free to read.</p>
+    </div>
+    <div class="thank-you-actions"><a class="button button-primary" href="https://bookworm-ai.app/">Try Bookworm <span aria-hidden="true">↗</span></a></div>`;
+}
+
 async function submitApplication() {
   const submit = formStep.querySelector(".next-button");
   submit.disabled = true;
@@ -356,6 +387,7 @@ injectAnalytics();
 fillConfigText();
 wireConfigLinks();
 if (state.submitted) renderThankYou();
+else if (applicationsClosed) renderClosed();
 else {
   countOnly("view", state.step);
   renderStep(false);
