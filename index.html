@@ -11,10 +11,17 @@
   <body>
     <div class="site-shell">
       <header class="site-header">
-        <a class="brand" href="#top" aria-label="Bookworm AI home">
-          <img src="/assets/bookworm-mark.webp" alt="Bookworm AI." width="42" height="42" />
-          <img class="brand-wordmark" src="/assets/bookworm-wordmark.webp" alt="Bookworm AI." width="176" height="59" />
-        </a>
+        <div class="header-start">
+          <!-- Back to the Bookworm landing page, where the beta button lives. A full address, so it
+               leads there from this project's own Vercel address too. -->
+          <a class="back-home" href="https://bookworm-ai.app/" aria-label="Back to Bookworm home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </a>
+          <a class="brand" href="#top" aria-label="Bookworm AI home">
+            <img src="/assets/bookworm-mark.webp" alt="Bookworm AI." width="42" height="42" />
+            <img class="brand-wordmark" src="/assets/bookworm-wordmark.webp" alt="Bookworm AI." width="176" height="59" />
+          </a>
+        </div>
         <a class="header-link" href="#apply">Apply <span aria-hidden="true">↗</span></a>
       </header>
 
