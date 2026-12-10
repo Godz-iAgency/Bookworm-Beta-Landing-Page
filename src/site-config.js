@@ -12,7 +12,7 @@ export const siteConfig = Object.freeze({
   tiktokUrl: read("VITE_TIKTOK_URL", "https://www.tiktok.com/@bookworm_ai.app"),
   notifyDate: read("VITE_NOTIFY_DATE"),
   betaDates: read("VITE_BETA_DATES", "January 2 to February 1, 2027"),
-  privacyUrl: read("VITE_PRIVACY_URL", "/privacy"),
+  privacyUrl: read("VITE_PRIVACY_URL", "/beta/privacy"),
   contactEmail: read("VITE_CONTACT_EMAIL"),
 });
 

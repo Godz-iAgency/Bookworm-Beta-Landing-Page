@@ -232,7 +232,7 @@ async function postApplication(action, throughStep) {
     honeypot: honeypot.value,
     answers: { ...state.answers },
   };
-  const response = await fetch("/api/application", {
+  const response = await fetch(`${import.meta.env.BASE_URL}api/application`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
