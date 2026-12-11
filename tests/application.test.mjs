@@ -6,6 +6,8 @@ import {
   applicationsOpenForReader,
   HEADERS,
   LAST_COLUMN,
+  TOTAL_STEPS,
+  autoScoreFormula,
   headerRowStatus,
   originIsAllowed,
   ValidationError,
@@ -37,25 +39,52 @@ test("rejects missing email consent", () => {
   assert.throws(() => validatePayload(payload({ ...startingAnswers, consent: false })), ValidationError);
 });
 
+const answersToStepTwo = { ...startingAnswers, booksPerMonth: "About 1", commitment: "Yes, all 4 weeks", goal: "Lead and manage people" };
+
+test("the application is two steps", () => {
+  assert.equal(TOTAL_STEPS, 2);
+  assert.throws(() => validatePayload(payload(startingAnswers, 3)), /Invalid application step/);
+  assert.throws(() => validatePayload(payload(startingAnswers, 0)), /Invalid application step/);
+  assert.throws(() => validatePayload(payload(answersToStepTwo, 1, "submit")), /final application step is required/);
+});
+
+test("step one needs only the name, email and consent, and rejects a whitespace-only name", () => {
+  assert.equal(validatePayload(payload(startingAnswers, 1)).answers.booksPerMonth, undefined);
+  assert.throws(() => validatePayload(payload({ ...startingAnswers, firstName: "   " }, 1)), /required/);
+});
+
 test("rejects invalid choice values", () => {
-  const answers = { ...startingAnswers, lastBook: "A book", booksPerMonth: "A dozen" };
-  assert.throws(() => validatePayload(payload(answers, 3)), /valid books per month/);
+  assert.throws(() => validatePayload(payload({ ...answersToStepTwo, booksPerMonth: "A dozen" }, 2)), /valid books per month/);
+  assert.throws(() => validatePayload(payload({ ...answersToStepTwo, commitment: "Maybe" }, 2)), /valid commitment/);
 });
 
-test("enforces text length limits and rejects whitespace-only answers", () => {
-  assert.throws(() => validatePayload(payload({ ...startingAnswers, lastBook: "  " }, 2)), /required/);
-  assert.throws(() => validatePayload(payload({ ...startingAnswers, lastBook: "ab" }, 2)), /between 3 and 300/);
-  assert.throws(() => validatePayload(payload({ ...startingAnswers, lastBook: `a${"b".repeat(300)}` }, 2)), /between 3 and 300/);
+test("the goal is picked from a list", () => {
+  assert.equal(validatePayload(payload({ ...answersToStepTwo, goal: "Sell, persuade or negotiate" }, 2)).answers.goal, "Sell, persuade or negotiate");
+  assert.throws(() => validatePayload(payload({ ...answersToStepTwo, goal: "Sales" }, 2)), /valid goal/);
+  assert.throws(() => validatePayload(payload({ ...answersToStepTwo, goal: "" }, 2)), /choose goal/i);
 });
 
-test("rejects unsupported answer keys and invalid final source", () => {
+test("the three questions are required to submit, and a complete application passes", () => {
+  assert.throws(() => validatePayload(payload(startingAnswers, 2, "submit")), /choose books per month/i);
+  assert.throws(() => validatePayload(payload({ ...startingAnswers, booksPerMonth: "About 1" }, 2, "submit")), /choose commitment/i);
+  const done = validatePayload(payload(answersToStepTwo, 2, "submit"));
+  assert.deepEqual({ ...done.answers }, { firstName: "Ada", email: "ada@example.com", consent: true, booksPerMonth: "About 1", commitment: "Yes, all 4 weeks", goal: "Lead and manage people" });
+});
+
+test("rejects unsupported answer keys, and ignores answers an older form asked", () => {
   assert.throws(() => validatePayload(payload({ ...startingAnswers, password: "secret" })), /unsupported field/);
-  const answers = { ...startingAnswers, lastBook: "A book", booksPerMonth: "About 1", readingSlot: "Morning", commitment: "Yes, all 4 weeks", goal: "Build a steady daily reading habit", heardFrom: "Discord" };
-  assert.throws(() => validatePayload(payload(answers, 7, "submit")), /valid how you heard about bookworm/i);
+  // A browser holding a draft from the longer form may still send these. They are accepted and dropped.
+  const old = validatePayload(payload({ ...answersToStepTwo, lastBook: "Atomic Habits", readingSlot: "Morning", heardFrom: "TikTok" }, 2, "submit"));
+  assert.equal(old.answers.lastBook, undefined);
+  assert.equal(old.answers.readingSlot, undefined);
+  assert.equal(old.answers.heardFrom, undefined);
 });
 
-test("requires all seven answers before submit", () => {
-  assert.throws(() => validatePayload(payload(startingAnswers, 7, "submit")), /Last book is required/);
+test("the Sheet's auto score is out of four: reading (0 to 2) plus commitment (0 to 2)", () => {
+  const formula = autoScoreFormula(5);
+  assert.match(formula, /\$H5/);
+  assert.match(formula, /\$J5/);
+  assert.doesNotMatch(formula, /\$I5/, "the reading-time column is no longer used");
 });
 
 test("normalizes email for duplicate matching and returns the existing row", () => {
@@ -112,10 +141,10 @@ test("reapplications preserve founder-entered scores, decisions, and notes", () 
 });
 
 test("records the furthest step reached without moving backward", () => {
-  const first = applicationRow({ applicationId: "a", now: "t1", status: "Started", answers: {}, linkSource: "", step: 4 });
-  assert.equal(first[24], 4);
-  const later = applicationRow({ existingRow: first, applicationId: "a", now: "t2", status: "Started", answers: {}, linkSource: "", step: 2 });
-  assert.equal(later[24], 4);
+  const first = applicationRow({ applicationId: "a", now: "t1", status: "Started", answers: {}, linkSource: "", step: 2 });
+  assert.equal(first[24], 2);
+  const later = applicationRow({ existingRow: first, applicationId: "a", now: "t2", status: "Started", answers: {}, linkSource: "", step: 1 });
+  assert.equal(later[24], 2);
   assert.equal(HEADERS[24], "Last Step Saved");
   assert.equal(LAST_COLUMN, "Y");
 });
@@ -170,3 +199,4 @@ test("after the close the server refuses a save before touching anything", async
     Date.now = realNow;
   }
 });
+

@@ -232,7 +232,7 @@ export async function handler(req, res) {
   try {
     const application = validatePayload(req.body);
     if (application.honeypot) return json(res, 200, { ok: true, applicationId: application.applicationId || randomUUID() });
-    if (application.action === "submit" && application.startedAt && Date.now() - application.startedAt < 10_000) {
+    if (application.action === "submit" && application.startedAt && Date.now() - application.startedAt < 4_000) {
       return json(res, 400, { message: "Please take a moment to review your answers, then try again." });
     }
     requiredEnvironment();
