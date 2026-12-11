@@ -10,7 +10,8 @@ export const siteConfig = Object.freeze({
   appUrl: read("VITE_APP_URL", "https://bookworm-ai.app/qr"),
   youtubeUrl: read("VITE_YOUTUBE_URL", "https://www.youtube.com/@Christopher_GODZ-i_Downer"),
   tiktokUrl: read("VITE_TIKTOK_URL", "https://www.tiktok.com/@bookworm_ai.app"),
-  notifyDate: read("VITE_NOTIFY_DATE"),
+  // Applications close December 28; selected readers are emailed by this date, before the beta starts January 2.
+  notifyDate: read("VITE_NOTIFY_DATE", "December 30, 2026"),
   betaDates: read("VITE_BETA_DATES", "January 2 to February 1, 2027"),
   privacyUrl: read("VITE_PRIVACY_URL", "/beta/privacy"),
   contactEmail: read("VITE_CONTACT_EMAIL"),

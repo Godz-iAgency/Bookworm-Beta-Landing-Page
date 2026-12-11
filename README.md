@@ -27,7 +27,7 @@ Set these in Vercel under Project Settings > Environment Variables, then redeplo
 | `VITE_APP_URL` | `https://bookworm-ai.app/qr` | "Open Bookworm" button next to the QR code | Defaults to `https://bookworm-ai.app/qr`, the address inside the QR image |
 | `VITE_YOUTUBE_URL` | `https://www.youtube.com/@Christopher_GODZ-i_Downer` | Walkthrough link in the QR section, thank-you screen | Defaults to the Bookworm YouTube channel |
 | `VITE_TIKTOK_URL` | `https://www.tiktok.com/@bookworm_ai.app` | Thank-you screen | Defaults to `https://www.tiktok.com/@bookworm_ai.app` |
-| `VITE_NOTIFY_DATE` | `December 28, 2026` | FAQ, thank-you screen | Neutral wording without a date |
+| `VITE_NOTIFY_DATE` | `December 30, 2026` | FAQ, thank-you screen | Defaults to December 30, 2026 (applications close December 28, the beta starts January 2) |
 | `VITE_BETA_DATES` | `January 2 to February 1, 2027` | Hero | Defaults to `January 2 to February 1, 2027` |
 | `VITE_CONTACT_EMAIL` | `hello@example.com` | Footer and privacy page | Hidden |
 | `VITE_PRIVACY_URL` | `/privacy` | Footer Privacy link | Uses the built-in `/privacy` page |
