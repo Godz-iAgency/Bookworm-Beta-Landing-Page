@@ -7,21 +7,32 @@ const STORAGE_KEY = "bookworm-founding-readers-v1";
 const ANALYTICS_KEY = "bookworm-beta-counts-v1";
 const OPTION_LISTS = {
   booksPerMonth: ["None right now", "About 1", "2 to 3", "4 or more"],
-  readingSlot: ["Morning", "Lunch break", "Evening", "Right before bed", "I do not have a regular time yet"],
   commitment: ["Yes, all 4 weeks", "Probably 2 or 3 weeks", "I am not sure yet"],
   goal: ["Earn and manage money better", "Grow my business or career", "Lead and manage people", "Sell, persuade or negotiate", "Build better habits, focus and decisions", "Health, energy and mindset", "Relationships and communication", "Something else"],
-  heardFrom: ["TikTok", "YouTube", "Scanned a QR code", "A friend", "Other"],
 };
 
+// Two quick steps: who they are, then three pick-list questions on one screen.
+const TOTAL_STEPS = 2;
 const stepDefinitions = [
   { title: "About you", kind: "about" },
-  { field: "lastBook", title: "What is the last nonfiction book you finished, and roughly when?", kind: "textarea", placeholder: "e.g. Atomic Habits, in October.", helper: "If it has been a while, tell us that too.", min: 3, max: 300 },
-  { field: "booksPerMonth", title: "How many nonfiction books do you usually finish in a month?", kind: "choice" },
-  { field: "readingSlot", title: "Each Bookworm lesson takes about 15 to 20 minutes a day for 7 days. When would you do it?", kind: "choice" },
-  { field: "commitment", title: "The beta is 4 books over 4 weeks, one new book each week, plus a short survey after each book. Can you commit to all 4 weeks?", kind: "choice" },
-  { field: "goal", title: "What is the main thing you want to get better at in the next month?", kind: "choice" },
-  { field: "heardFrom", title: "How did you hear about Bookworm?", kind: "choice" },
+  { title: "Three quick questions", kind: "quick" },
 ];
+const QUESTIONS = [
+  { field: "booksPerMonth", label: "How many nonfiction books do you usually finish in a month?" },
+  { field: "commitment", label: "Can you commit to all 4 weeks?", helper: "One new book a week, about 15 to 20 minutes a day, plus a short survey after each book." },
+  { field: "goal", label: "What do you most want to get better at?" },
+];
+
+// A draft saved by an earlier, longer version of this form may hold answers that no longer exist. Keep
+// only what this form asks, and only answers that are still on its lists.
+function keepKnownAnswers(answers = {}) {
+  const kept = {};
+  for (const key of ["firstName", "email", "consent"]) if (answers[key] !== undefined) kept[key] = answers[key];
+  for (const question of QUESTIONS) {
+    if (OPTION_LISTS[question.field].includes(answers[question.field])) kept[question.field] = answers[question.field];
+  }
+  return kept;
+}
 
 function safeRead(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
@@ -37,12 +48,11 @@ const querySource = new URLSearchParams(window.location.search).get("src") ?? ""
 const cleanSource = querySource.replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim().toLowerCase();
 const normalizedSource = ["tiktok", "youtube", "qr"].includes(cleanSource) ? cleanSource : cleanSource ? "other" : "";
 const saved = safeRead(STORAGE_KEY, {});
-if (saved.answers && saved.answers.goal !== undefined && !OPTION_LISTS.goal.includes(saved.answers.goal)) delete saved.answers.goal;
 const state = {
   applicationId: saved.applicationId || crypto.randomUUID(),
   startedAt: saved.startedAt || Date.now(),
-  step: Math.min(7, Math.max(1, Number(saved.step) || 1)),
-  answers: saved.answers || {},
+  step: Math.min(TOTAL_STEPS, Math.max(1, Number(saved.step) || 1)),
+  answers: keepKnownAnswers(saved.answers),
   linkSource: saved.linkSource ?? normalizedSource,
   submitted: Boolean(saved.submitted),
 };
@@ -79,17 +89,16 @@ function cleanText(value) {
 }
 
 function isStepValid(stepNumber = state.step) {
-  const definition = stepDefinitions[stepNumber - 1];
   if (stepNumber === 1) {
     const name = cleanText(state.answers.firstName);
     const email = cleanText(state.answers.email).toLowerCase();
     return name.length >= 1 && name.length <= 60 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 && state.answers.consent === true;
   }
-  if (definition.kind === "choice") return OPTION_LISTS[definition.field].includes(state.answers[definition.field]);
-  const value = cleanText(state.answers[definition.field]);
-  return value.length >= definition.min && value.length <= definition.max;
+  return QUESTIONS.every((question) => OPTION_LISTS[question.field].includes(state.answers[question.field]));
 }
 
+// The Next button is never switched off: a switched-off button says nothing when pressed. It looks
+// dimmed until the step is complete, and pressing it says what is missing.
 function setDisabledNext() {
   const next = formStep.querySelector(".next-button");
   if (!next) return;
@@ -113,22 +122,25 @@ function stepContent(definition) {
       <label class="consent-row"><input id="consent" name="consent" type="checkbox" required ${state.answers.consent ? "checked" : ""} /><span>I agree to be emailed about the Founding Readers beta. I understand being selected is not guaranteed.</span></label>
     </div>`;
   }
-  if (definition.kind === "choice") {
-    const options = OPTION_LISTS[definition.field];
-    const answerField = definition.field;
-    return `<div class="choice-list" role="group" aria-label="${esc(definition.title)}">${options.map((option) => `<button type="button" class="choice-button${state.answers[answerField] === option ? " is-selected" : ""}" data-answer="${esc(answerField)}" data-value="${esc(option)}" aria-pressed="${state.answers[answerField] === option}"><span class="choice-radio" aria-hidden="true"></span><span>${esc(option)}</span></button>`).join("")}</div>`;
-  }
-  return `<div class="form-fields"><label class="sr-only" for="${definition.field}">${esc(definition.title)}</label><textarea class="text-input text-area" id="${definition.field}" name="${definition.field}" rows="4" minlength="${definition.min}" maxlength="${definition.max}" placeholder="${esc(definition.placeholder)}" required>${esc(state.answers[definition.field] || "")}</textarea><div class="field-foot"><p class="field-helper">${esc(definition.helper)}</p><span class="character-count" data-count-for="${definition.field}">0 / ${definition.max}</span></div></div>`;
+  return `<div class="form-fields">${QUESTIONS.map((question) => {
+    const chosen = state.answers[question.field];
+    return `<label class="field-label" for="${question.field}">${esc(question.label)} <span aria-hidden="true">*</span></label>
+      <select class="text-input select-input${chosen ? "" : " is-empty"}" id="${question.field}" name="${question.field}" required>
+        <option value="" disabled${chosen ? "" : " selected"}>Choose one</option>
+        ${OPTION_LISTS[question.field].map((option) => `<option value="${esc(option)}"${chosen === option ? " selected" : ""}>${esc(option)}</option>`).join("")}
+      </select>${question.helper ? `<p class="field-helper">${esc(question.helper)}</p>` : ""}`;
+  }).join("")}</div>`;
 }
 
 function renderStep(moveFocus = false) {
   const number = state.step;
   const definition = stepDefinitions[number - 1];
-  const isSubmit = number === 7;
-  stepCount.textContent = `Step ${number} of 7`;
+  const isSubmit = number === TOTAL_STEPS;
+  stepCount.textContent = `Step ${number} of ${TOTAL_STEPS}`;
+  progress.setAttribute("aria-valuemax", String(TOTAL_STEPS));
   progress.setAttribute("aria-valuenow", String(number));
-  progress.setAttribute("aria-valuetext", `Step ${number} of 7`);
-  progressFill.style.width = `${(number / 7) * 100}%`;
+  progress.setAttribute("aria-valuetext", `Step ${number} of ${TOTAL_STEPS}`);
+  progressFill.style.width = `${(number / TOTAL_STEPS) * 100}%`;
   formStep.innerHTML = `<form class="step-form" novalidate>
     <h3 class="step-title" tabindex="-1">${esc(definition.title)}</h3>
     ${stepContent(definition)}
@@ -139,49 +151,31 @@ function renderStep(moveFocus = false) {
     <p class="required-note">* Required</p>
   </form>`;
   feedback.textContent = "";
-  const textarea = formStep.querySelector("textarea");
-  if (textarea) updateCharacterCount(textarea);
   setDisabledNext();
 
-  formStep.querySelectorAll("input, textarea").forEach((input) => {
+  formStep.querySelectorAll("input").forEach((input) => {
     input.addEventListener("input", () => {
       const key = input.name;
       state.answers[key] = input.type === "checkbox" ? input.checked : input.value;
       if (key === "email") state.answers.email = cleanText(input.value).toLowerCase();
       saveState();
-      if (input.tagName === "TEXTAREA") updateCharacterCount(input);
       setDisabledNext();
       feedback.textContent = "";
     });
     input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && input.type !== "checkbox" && input.tagName !== "TEXTAREA") {
-        event.preventDefault();
-        formStep.querySelector("form").requestSubmit();
-      }
-      if (event.key === "Enter" && input.tagName === "TEXTAREA" && !event.shiftKey && !event.isComposing) {
+      if (event.key === "Enter" && input.type !== "checkbox") {
         event.preventDefault();
         formStep.querySelector("form").requestSubmit();
       }
     });
   });
-  formStep.querySelectorAll(".choice-button").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.answers[button.dataset.answer] = button.dataset.value;
+  formStep.querySelectorAll("select").forEach((select) => {
+    select.addEventListener("change", () => {
+      state.answers[select.name] = select.value;
+      select.classList.toggle("is-empty", !select.value);
       saveState();
-      formStep.querySelectorAll(".choice-button").forEach((option) => {
-        const selected = option === button;
-        option.classList.toggle("is-selected", selected);
-        option.setAttribute("aria-pressed", String(selected));
-      });
       setDisabledNext();
       feedback.textContent = "";
-    });
-    button.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        if (state.answers[button.dataset.answer] !== button.dataset.value) button.click();
-        if (isStepValid()) formStep.querySelector("form").requestSubmit();
-      }
     });
   });
   formStep.querySelector(".back-button")?.addEventListener("click", () => {
@@ -202,11 +196,6 @@ function renderStep(moveFocus = false) {
   if (moveFocus) formStep.querySelector(".step-title").focus({ preventScroll: true });
 }
 
-function updateCharacterCount(textarea) {
-  const counter = formStep.querySelector(`[data-count-for="${textarea.name}"]`);
-  if (counter) counter.textContent = `${cleanText(textarea.value).length} / ${textarea.maxLength}`;
-}
-
 function validationMessage() {
   if (state.step === 1) {
     if (!cleanText(state.answers.firstName)) return "Please add your first name.";
@@ -214,17 +203,12 @@ function validationMessage() {
     if (state.answers.consent !== true) return "Please agree to be emailed about the beta to continue.";
     return "Please check your answers and try again.";
   }
-  const definition = stepDefinitions[state.step - 1];
-  if (definition.kind === "choice") return "Please choose one of the options above to continue.";
-  const length = cleanText(state.answers[definition.field]).length;
-  if (length < definition.min) return `Please add at least ${definition.min} characters.`;
-  if (length > definition.max) return `Please keep your answer under ${definition.max} characters.`;
-  return "Please check your answer and try again.";
+  return "Please choose an answer for each question.";
 }
 
 function showInlineError(message) {
   feedback.textContent = message;
-  const invalid = formStep.querySelector("input:invalid, textarea:invalid");
+  const invalid = formStep.querySelector("input:invalid, select:invalid");
   invalid?.focus();
   feedback.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -330,7 +314,7 @@ async function submitApplication() {
   submit.setAttribute("aria-busy", "true");
   submit.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Sending';
   try {
-    await postApplication("submit", 7);
+    await postApplication("submit", TOTAL_STEPS);
     state.submitted = true;
     saveState();
     countOnly("complete");

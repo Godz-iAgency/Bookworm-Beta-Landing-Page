@@ -1,6 +1,6 @@
 # Bookworm AI Founding Readers
 
-Mobile-first Bookworm AI beta landing page and seven-step Founding Readers application. The site uses the supplied Bookworm artwork and QR code image. Form answers are sent to a same-origin Vercel function and stored in a Google Sheet. Partial answers are also kept in the browser so applicants can resume after a refresh.
+Mobile-first Bookworm AI beta landing page and two-step Founding Readers application (name and email, then three pick-list questions). The site uses the supplied Bookworm artwork and QR code image. Form answers are sent to a same-origin Vercel function and stored in a Google Sheet. Partial answers are also kept in the browser so applicants can resume after a refresh.
 
 ## Google Sheets setup
 
