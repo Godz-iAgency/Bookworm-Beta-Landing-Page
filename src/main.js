@@ -9,6 +9,7 @@ const OPTION_LISTS = {
   booksPerMonth: ["None right now", "About 1", "2 to 3", "4 or more"],
   readingSlot: ["Morning", "Lunch break", "Evening", "Right before bed", "I do not have a regular time yet"],
   commitment: ["Yes, all 4 weeks", "Probably 2 or 3 weeks", "I am not sure yet"],
+  goal: ["Earn and manage money better", "Grow my business or career", "Lead and manage people", "Sell, persuade or negotiate", "Build better habits, focus and decisions", "Health, energy and mindset", "Relationships and communication", "Something else"],
   heardFrom: ["TikTok", "YouTube", "Scanned a QR code", "A friend", "Other"],
 };
 
@@ -18,7 +19,7 @@ const stepDefinitions = [
   { field: "booksPerMonth", title: "How many nonfiction books do you usually finish in a month?", kind: "choice" },
   { field: "readingSlot", title: "Each Bookworm lesson takes about 15 to 20 minutes a day for 7 days. When would you do it?", kind: "choice" },
   { field: "commitment", title: "The beta is 4 books over 4 weeks, one new book each week, plus a short survey after each book. Can you commit to all 4 weeks?", kind: "choice" },
-  { field: "goal", title: "What is one specific thing you want to get better at in the next month?", kind: "textarea", placeholder: "e.g. negotiate a raise, manage my money, lead my team better", helper: "A specific goal helps us understand what you hope to put into practice.", min: 10, max: 300 },
+  { field: "goal", title: "What is the main thing you want to get better at in the next month?", kind: "choice" },
   { field: "heardFrom", title: "How did you hear about Bookworm?", kind: "choice" },
 ];
 
@@ -36,6 +37,7 @@ const querySource = new URLSearchParams(window.location.search).get("src") ?? ""
 const cleanSource = querySource.replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim().toLowerCase();
 const normalizedSource = ["tiktok", "youtube", "qr"].includes(cleanSource) ? cleanSource : cleanSource ? "other" : "";
 const saved = safeRead(STORAGE_KEY, {});
+if (saved.answers && saved.answers.goal !== undefined && !OPTION_LISTS.goal.includes(saved.answers.goal)) delete saved.answers.goal;
 const state = {
   applicationId: saved.applicationId || crypto.randomUUID(),
   startedAt: saved.startedAt || Date.now(),
@@ -90,7 +92,10 @@ function isStepValid(stepNumber = state.step) {
 
 function setDisabledNext() {
   const next = formStep.querySelector(".next-button");
-  if (next) next.disabled = !isStepValid();
+  if (!next) return;
+  const incomplete = !isStepValid();
+  next.classList.toggle("is-incomplete", incomplete);
+  next.setAttribute("aria-disabled", String(incomplete));
 }
 
 function esc(value) {
@@ -210,7 +215,7 @@ function validationMessage() {
     return "Please check your answers and try again.";
   }
   const definition = stepDefinitions[state.step - 1];
-  if (definition.kind === "choice") return "Please choose one option to continue.";
+  if (definition.kind === "choice") return "Please choose one of the options above to continue.";
   const length = cleanText(state.answers[definition.field]).length;
   if (length < definition.min) return `Please add at least ${definition.min} characters.`;
   if (length > definition.max) return `Please keep your answer under ${definition.max} characters.`;
@@ -221,6 +226,7 @@ function showInlineError(message) {
   feedback.textContent = message;
   const invalid = formStep.querySelector("input:invalid, textarea:invalid");
   invalid?.focus();
+  feedback.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 async function postApplication(action, throughStep) {

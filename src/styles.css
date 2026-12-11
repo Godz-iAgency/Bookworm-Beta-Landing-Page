@@ -55,6 +55,7 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .button { min-height: 50px; border: 1px solid transparent; border-radius: 999px; padding: 13px 22px; display: inline-flex; align-items: center; justify-content: center; font-size: .94rem; font-weight: 850; text-align: center; text-decoration: none; cursor: pointer; transition: transform .2s, filter .2s, background .2s, border-color .2s; }
 .button:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.12); }
 .button:disabled { opacity: .48; cursor: not-allowed; }
+.button.is-incomplete { opacity: .6; }
 .button-primary { color: #05050b; background: linear-gradient(105deg, #38dfff, #8b8cff 52%, #ff318c); box-shadow: 0 8px 34px rgba(88, 76, 255, .22); }
 .button-quiet { color: #e7e8f2; background: rgba(10, 12, 22, .42); border-color: rgba(193, 197, 231, .24); }
 .button-quiet:hover { border-color: rgba(0, 212, 255, .66); background: rgba(0, 212, 255, .05); }

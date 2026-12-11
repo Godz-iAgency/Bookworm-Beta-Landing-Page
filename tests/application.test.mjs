@@ -50,7 +50,7 @@ test("enforces text length limits and rejects whitespace-only answers", () => {
 
 test("rejects unsupported answer keys and invalid final source", () => {
   assert.throws(() => validatePayload(payload({ ...startingAnswers, password: "secret" })), /unsupported field/);
-  const answers = { ...startingAnswers, lastBook: "A book", booksPerMonth: "About 1", readingSlot: "Morning", commitment: "Yes, all 4 weeks", goal: "Build a steady daily reading habit", heardFrom: "Discord" };
+  const answers = { ...startingAnswers, lastBook: "A book", booksPerMonth: "About 1", readingSlot: "Morning", commitment: "Yes, all 4 weeks", goal: "Lead and manage people", heardFrom: "Discord" };
   assert.throws(() => validatePayload(payload(answers, 7, "submit")), /valid how you heard about bookworm/i);
 });
 
@@ -169,4 +169,12 @@ test("after the close the server refuses a save before touching anything", async
   } finally {
     Date.now = realNow;
   }
+});
+
+test("the goal is picked from a list, like the other choice questions", () => {
+  const base = { ...startingAnswers, lastBook: "A book", booksPerMonth: "About 1", readingSlot: "Morning", commitment: "Yes, all 4 weeks" };
+  assert.equal(validatePayload(payload({ ...base, goal: "Sell, persuade or negotiate" }, 6)).answers.goal, "Sell, persuade or negotiate");
+  assert.throws(() => validatePayload(payload({ ...base, goal: "Sales" }, 6)), /valid goal/);
+  assert.throws(() => validatePayload(payload({ ...base, goal: "" }, 6)), /choose goal/i);
+  assert.equal(validatePayload(payload(base, 5)).answers.goal, undefined, "not needed before step 6");
 });
