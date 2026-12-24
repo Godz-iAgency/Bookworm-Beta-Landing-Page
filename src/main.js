@@ -290,7 +290,7 @@ function renderThankYou() {
   if (state.submitted) thankYou.querySelector("h3").focus({ preventScroll: true });
 }
 
-// After December 28: no form, a plain thank-you, and the way into Bookworm for anyone who still wants
+// After January 13: no form, a plain thank-you, and the way into Bookworm for anyone who still wants
 // to try it. Someone who already applied still sees their own thank-you instead. Only the local
 // development server can preview this early (?preview-closed); a published page never can.
 const applicationsClosed = !applicationsOpenForReader()
@@ -313,7 +313,7 @@ function renderClosed() {
   thankYou.innerHTML = `<div class="thank-you-mark" aria-hidden="true">✓</div>
     <p class="eyebrow">FOUNDING READERS BETA</p>
     <h3 tabindex="-1">The 30 spots are being chosen.</h3>
-    <p>Applications closed on December 28. If you applied, watch your email for news about your spot.</p>
+    <p>Applications closed on January 13. If you applied, watch your email for news about your spot.</p>
     <div class="thank-you-next"><h4>Want to try Bookworm now?</h4>
       <p>You do not need the beta. Day 1 of your first book is free to read.</p>
     </div>

@@ -188,20 +188,20 @@ test("allows the configured domain, Vercel URLs, and no unknown origins", () => 
   assert.equal(originIsAllowed(undefined, env), false);
 });
 
-test("applications close at the end of December 28, 2026", () => {
-  assert.equal(applicationsOpenForReader(new Date(2026, 11, 28, 23, 59, 59).getTime()), true);
-  assert.equal(applicationsOpenForReader(new Date(2026, 11, 29, 0, 0, 0).getTime()), false);
-  assert.equal(APPLICATIONS_CLOSE_SERVER_AT, Date.UTC(2026, 11, 29, 12, 0, 0));
-  // Midnight starting December 29 in Hawaii, the last US time zone, is 10:00 UTC: still open on the server.
-  assert.equal(applicationsOpenOnServer(Date.UTC(2026, 11, 29, 9, 59, 0)), true);
-  assert.equal(applicationsOpenOnServer(Date.UTC(2026, 11, 29, 12, 0, 0)), false);
-  assert.equal(applicationsOpenOnServer(Date.UTC(2027, 0, 5)), false);
+test("applications close at the end of January 13, 2027", () => {
+  assert.equal(applicationsOpenForReader(new Date(2027, 0, 13, 23, 59, 59).getTime()), true);
+  assert.equal(applicationsOpenForReader(new Date(2027, 0, 14, 0, 0, 0).getTime()), false);
+  assert.equal(APPLICATIONS_CLOSE_SERVER_AT, Date.UTC(2027, 0, 14, 12, 0, 0));
+  // Midnight starting January 14 in Hawaii, the last US time zone, is 10:00 UTC: still open on the server.
+  assert.equal(applicationsOpenOnServer(Date.UTC(2027, 0, 14, 9, 59, 0)), true);
+  assert.equal(applicationsOpenOnServer(Date.UTC(2027, 0, 14, 12, 0, 0)), false);
+  assert.equal(applicationsOpenOnServer(Date.UTC(2027, 0, 20)), false);
 });
 
 test("after the close the server refuses a save before touching anything", async () => {
   const { handler } = await import("../api/application.mjs");
   const realNow = Date.now;
-  Date.now = () => Date.UTC(2026, 11, 30);
+  Date.now = () => Date.UTC(2027, 0, 15);
   try {
     let status = 0;
     let body = "";
@@ -214,7 +214,7 @@ test("after the close the server refuses a save before touching anything", async
     };
     await handler(req, res);
     assert.equal(status, 410);
-    assert.match(JSON.parse(body).message, /closed on December 28/);
+    assert.match(JSON.parse(body).message, /closed on January 13/);
   } finally {
     Date.now = realNow;
   }
