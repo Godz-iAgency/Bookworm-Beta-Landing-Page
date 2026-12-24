@@ -1,26 +1,24 @@
 import { inject as injectAnalytics, track } from "@vercel/analytics";
 import { isMissing, siteConfig } from "./site-config.js";
-import { applicationsOpenForReader } from "../lib/application.mjs";
+import { applicationsOpenForReader, CHOICE_FIELDS, HEARD_FROM_OTHER, HEARD_FROM_OTHER_MAX, LINK_SOURCES } from "../lib/application.mjs";
 import "./styles.css";
 
 const STORAGE_KEY = "bookworm-founding-readers-v1";
 const ANALYTICS_KEY = "bookworm-beta-counts-v1";
-const OPTION_LISTS = {
-  booksPerMonth: ["None right now", "About 1", "2 to 3", "4 or more"],
-  commitment: ["Yes, all 4 weeks", "Probably 2 or 3 weeks", "I am not sure yet"],
-  goal: ["Earn and manage money better", "Grow my business or career", "Lead and manage people", "Sell, persuade or negotiate", "Build better habits, focus and decisions", "Health, energy and mindset", "Relationships and communication", "Something else"],
-};
+// One list for the page and the server, so an answer offered here is always one the server accepts.
+const OPTION_LISTS = CHOICE_FIELDS;
 
-// Two quick steps: who they are, then three pick-list questions on one screen.
+// Two quick steps: who they are, then four pick-list questions on one screen.
 const TOTAL_STEPS = 2;
 const stepDefinitions = [
   { title: "About you", kind: "about" },
-  { title: "Three quick questions", kind: "quick" },
+  { title: "Four quick questions", kind: "quick" },
 ];
 const QUESTIONS = [
   { field: "booksPerMonth", label: "How many nonfiction books do you usually finish in a month?" },
   { field: "commitment", label: "Can you commit to all 4 weeks?", helper: "One new book a week, about 15 to 20 minutes a day, plus a short survey after each book." },
   { field: "goal", label: "What do you most want to get better at?" },
+  { field: "heardFrom", label: "Where did you hear about us?" },
 ];
 
 // A draft saved by an earlier, longer version of this form may hold answers that no longer exist. Keep
@@ -31,6 +29,7 @@ function keepKnownAnswers(answers = {}) {
   for (const question of QUESTIONS) {
     if (OPTION_LISTS[question.field].includes(answers[question.field])) kept[question.field] = answers[question.field];
   }
+  if (kept.heardFrom === HEARD_FROM_OTHER && answers.heardFromOther) kept.heardFromOther = answers.heardFromOther;
   return kept;
 }
 
@@ -46,14 +45,14 @@ function saveState() {
 
 const querySource = new URLSearchParams(window.location.search).get("src") ?? "";
 const cleanSource = querySource.replace(/[\u0000-\u001F\u007F-\u009F]/g, "").trim().toLowerCase();
-const normalizedSource = ["tiktok", "youtube", "qr"].includes(cleanSource) ? cleanSource : cleanSource ? "other" : "";
+const normalizedSource = LINK_SOURCES.includes(cleanSource) ? cleanSource : cleanSource ? "other" : "";
 const saved = safeRead(STORAGE_KEY, {});
 const state = {
   applicationId: saved.applicationId || crypto.randomUUID(),
   startedAt: saved.startedAt || Date.now(),
   step: Math.min(TOTAL_STEPS, Math.max(1, Number(saved.step) || 1)),
   answers: keepKnownAnswers(saved.answers),
-  linkSource: saved.linkSource ?? normalizedSource,
+  linkSource: saved.linkSource || normalizedSource,
   submitted: Boolean(saved.submitted),
 };
 saveState();
@@ -94,6 +93,7 @@ function isStepValid(stepNumber = state.step) {
     const email = cleanText(state.answers.email).toLowerCase();
     return name.length >= 1 && name.length <= 60 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 && state.answers.consent === true;
   }
+  if (state.answers.heardFrom === HEARD_FROM_OTHER && !cleanText(state.answers.heardFromOther)) return false;
   return QUESTIONS.every((question) => OPTION_LISTS[question.field].includes(state.answers[question.field]));
 }
 
@@ -129,7 +129,12 @@ function stepContent(definition) {
         <option value="" disabled${chosen ? "" : " selected"}>Choose one</option>
         ${OPTION_LISTS[question.field].map((option) => `<option value="${esc(option)}"${chosen === option ? " selected" : ""}>${esc(option)}</option>`).join("")}
       </select>${question.helper ? `<p class="field-helper">${esc(question.helper)}</p>` : ""}`;
-  }).join("")}</div>`;
+  }).join("")}
+      <div id="heard-from-other"${state.answers.heardFrom === HEARD_FROM_OTHER ? "" : " hidden"}>
+        <label class="field-label" for="heardFromOther">Tell us where <span aria-hidden="true">*</span></label>
+        <input class="text-input" id="heardFromOther" name="heardFromOther" type="text" maxlength="${HEARD_FROM_OTHER_MAX}" placeholder="A friend, a podcast, a school..." value="${esc(state.answers.heardFromOther || "")}" />
+      </div>
+    </div>`;
 }
 
 function renderStep(moveFocus = false) {
@@ -173,6 +178,11 @@ function renderStep(moveFocus = false) {
     select.addEventListener("change", () => {
       state.answers[select.name] = select.value;
       select.classList.toggle("is-empty", !select.value);
+      if (select.name === "heardFrom") {
+        const isOther = select.value === HEARD_FROM_OTHER;
+        document.getElementById("heard-from-other").hidden = !isOther;
+        if (isOther) document.getElementById("heardFromOther").focus();
+      }
       saveState();
       setDisabledNext();
       feedback.textContent = "";
@@ -203,12 +213,14 @@ function validationMessage() {
     if (state.answers.consent !== true) return "Please agree to be emailed about the beta to continue.";
     return "Please check your answers and try again.";
   }
-  return "Please choose an answer for each question.";
+  const missing = QUESTIONS.some((question) => !OPTION_LISTS[question.field].includes(state.answers[question.field]));
+  return missing ? "Please choose an answer for each question." : "Please tell us where you heard about us.";
 }
 
 function showInlineError(message) {
   feedback.textContent = message;
-  const invalid = formStep.querySelector("input:invalid, select:invalid");
+  const otherBox = state.step === 2 && !formStep.querySelector("select:invalid") ? document.getElementById("heardFromOther") : null;
+  const invalid = otherBox ?? formStep.querySelector("input:invalid, select:invalid");
   invalid?.focus();
   feedback.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }

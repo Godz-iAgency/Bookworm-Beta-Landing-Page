@@ -64,7 +64,7 @@ test("the goal is picked from a list", () => {
   assert.throws(() => validatePayload(payload({ ...answersToStepTwo, goal: "" }, 2)), /choose goal/i);
 });
 
-test("the three questions are required to submit, and a complete application passes", () => {
+test("the three choosing questions are required to submit, and a complete application passes", () => {
   assert.throws(() => validatePayload(payload(startingAnswers, 2, "submit")), /choose books per month/i);
   assert.throws(() => validatePayload(payload({ ...startingAnswers, booksPerMonth: "About 1" }, 2, "submit")), /choose commitment/i);
   const done = validatePayload(payload(answersToStepTwo, 2, "submit"));
@@ -77,7 +77,27 @@ test("rejects unsupported answer keys, and ignores answers an older form asked",
   const old = validatePayload(payload({ ...answersToStepTwo, lastBook: "Atomic Habits", readingSlot: "Morning", heardFrom: "TikTok" }, 2, "submit"));
   assert.equal(old.answers.lastBook, undefined);
   assert.equal(old.answers.readingSlot, undefined);
-  assert.equal(old.answers.heardFrom, undefined);
+});
+
+test("where they heard about us is saved, with their own words for Other", () => {
+  const heard = (extra) => validatePayload(payload({ ...answersToStepTwo, ...extra }, 2, "submit")).answers.heardFrom;
+  for (const place of ["Instagram", "Facebook", "TikTok", "LinkedIn"]) assert.equal(heard({ heardFrom: place }), place);
+  assert.equal(heard({ heardFrom: "Other", heardFromOther: "  My teacher\u0000 " }), "Other: My teacher");
+  assert.equal(heard({ heardFrom: "Other", heardFromOther: "=IMPORTXML(1)" }), "Other: =IMPORTXML(1)", "never the start of a cell, so never a formula");
+  assert.equal(heard({ heardFrom: "Other" }), "Other");
+  assert.equal(heard({ heardFrom: "Other", heardFromOther: "x".repeat(200) }).length, "Other: ".length + 80);
+  assert.equal(heard({ heardFrom: "Facebook", heardFromOther: "left over" }), "Facebook", "a typed answer only counts with Other");
+  assert.equal(heard({}), undefined, "a page opened before the question existed can still apply");
+  assert.throws(() => heard({ heardFrom: "MySpace" }), /valid answer for where you heard/);
+  const row = applicationRow({ applicationId: "a", now: "t", status: "Applied", answers: { heardFrom: "Other: My teacher" }, linkSource: "facebook", step: 2 });
+  assert.equal(row[HEADERS.indexOf("Heard From")], "Other: My teacher");
+  assert.equal(row[HEADERS.indexOf("Link Source")], "facebook");
+});
+
+test("a link can say which platform it was posted on", () => {
+  for (const source of ["instagram", "facebook", "linkedin", "tiktok", "youtube", "qr", "other"]) {
+    assert.equal(validatePayload({ ...payload(), linkSource: source }).linkSource, source);
+  }
 });
 
 test("the Sheet's auto score is out of four: reading (0 to 2) plus commitment (0 to 2)", () => {
