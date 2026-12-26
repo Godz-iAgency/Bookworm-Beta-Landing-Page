@@ -8,6 +8,7 @@ import {
   LAST_COLUMN,
   TOTAL_STEPS,
   autoScoreFormula,
+  CHOICE_FIELDS,
   headerRowStatus,
   originIsAllowed,
   ValidationError,
@@ -39,7 +40,7 @@ test("rejects missing email consent", () => {
   assert.throws(() => validatePayload(payload({ ...startingAnswers, consent: false })), ValidationError);
 });
 
-const answersToStepTwo = { ...startingAnswers, booksPerMonth: "About 1", commitment: "Yes, all 4 weeks", goal: "Lead and manage people" };
+const answersToStepTwo = { ...startingAnswers, booksPerMonth: "About 1", commitment: "Yes, all 30 days", goal: "Lead and manage people" };
 
 test("the application is two steps", () => {
   assert.equal(TOTAL_STEPS, 2);
@@ -68,7 +69,7 @@ test("the three choosing questions are required to submit, and a complete applic
   assert.throws(() => validatePayload(payload(startingAnswers, 2, "submit")), /choose books per month/i);
   assert.throws(() => validatePayload(payload({ ...startingAnswers, booksPerMonth: "About 1" }, 2, "submit")), /choose commitment/i);
   const done = validatePayload(payload(answersToStepTwo, 2, "submit"));
-  assert.deepEqual({ ...done.answers }, { firstName: "Ada", email: "ada@example.com", consent: true, booksPerMonth: "About 1", commitment: "Yes, all 4 weeks", goal: "Lead and manage people" });
+  assert.deepEqual({ ...done.answers }, { firstName: "Ada", email: "ada@example.com", consent: true, booksPerMonth: "About 1", commitment: "Yes, all 30 days", goal: "Lead and manage people" });
 });
 
 test("rejects unsupported answer keys, and ignores answers an older form asked", () => {
@@ -105,6 +106,18 @@ test("the Sheet's auto score is out of four: reading (0 to 2) plus commitment (0
   assert.match(formula, /\$H5/);
   assert.match(formula, /\$J5/);
   assert.doesNotMatch(formula, /\$I5/, "the reading-time column is no longer used");
+  assert.equal((formula.match(/\(/g) ?? []).length, (formula.match(/\)/g) ?? []).length, "every bracket is closed");
+  for (const [answer, points] of [["Yes, all 30 days", 2], ["Yes, all 4 weeks", 2], ["Most days", 1], ["Probably 2 or 3 weeks", 1], ["I am not sure yet", 0]]) {
+    const [, two, one] = formula.match(/IF\(OR\((\$J5[^)]*)\),2,IF\(OR\((\$J5[^)]*)\),1,0\)\)/);
+    assert.equal(two.includes(`"${answer}"`) ? 2 : one.includes(`"${answer}"`) ? 1 : 0, points, answer);
+  }
+});
+
+test("answers to the earlier commitment question are still accepted, but no longer offered", () => {
+  for (const commitment of ["Yes, all 4 weeks", "Probably 2 or 3 weeks"]) {
+    assert.equal(validatePayload(payload({ ...answersToStepTwo, commitment }, 2)).answers.commitment, commitment);
+    assert.ok(!CHOICE_FIELDS.commitment.includes(commitment));
+  }
 });
 
 test("normalizes email for duplicate matching and returns the existing row", () => {

@@ -16,7 +16,7 @@ const stepDefinitions = [
 ];
 const QUESTIONS = [
   { field: "booksPerMonth", label: "How many nonfiction books do you usually finish in a month?" },
-  { field: "commitment", label: "Can you commit to all 4 weeks?", helper: "One new book a week, about 15 to 20 minutes a day, plus a short survey after each book." },
+  { field: "commitment", label: "Can you read 15 to 20 minutes a day for 30 days?", helper: "1 new book a week, plus a short survey after each book.", highlight: true },
   { field: "goal", label: "What do you most want to get better at?" },
   { field: "heardFrom", label: "Where did you hear about us?" },
 ];
@@ -98,12 +98,14 @@ function isStepValid(stepNumber = state.step) {
 }
 
 // The Next button is never switched off: a switched-off button says nothing when pressed. It looks
-// dimmed until the step is complete, and pressing it says what is missing.
+// dimmed until the step is complete, then its edge blinks to say "press me now". Pressing it early says
+// what is missing.
 function setDisabledNext() {
   const next = formStep.querySelector(".next-button");
   if (!next) return;
   const incomplete = !isStepValid();
   next.classList.toggle("is-incomplete", incomplete);
+  next.classList.toggle("is-calling", !incomplete);
   next.setAttribute("aria-disabled", String(incomplete));
 }
 
@@ -128,7 +130,7 @@ function stepContent(definition) {
       <select class="text-input select-input${chosen ? "" : " is-empty"}" id="${question.field}" name="${question.field}" required>
         <option value="" disabled${chosen ? "" : " selected"}>Choose one</option>
         ${OPTION_LISTS[question.field].map((option) => `<option value="${esc(option)}"${chosen === option ? " selected" : ""}>${esc(option)}</option>`).join("")}
-      </select>${question.helper ? `<p class="field-helper">${esc(question.helper)}</p>` : ""}`;
+      </select>${question.helper ? `<p class="field-helper${question.highlight ? " is-highlighted" : ""}">${esc(question.helper)}</p>` : ""}`;
   }).join("")}
       <div id="heard-from-other"${state.answers.heardFrom === HEARD_FROM_OTHER ? "" : " hidden"}>
         <label class="field-label" for="heardFromOther">Tell us where <span aria-hidden="true">*</span></label>
@@ -267,7 +269,13 @@ async function saveAndAdvance() {
   }
 }
 
+// The hero button blinks while there is a form to fill in, and stops once it is sent or closed.
+function callToApply(on) {
+  document.querySelector(".hero-actions .button-primary")?.classList.toggle("is-calling", on);
+}
+
 function renderThankYou() {
+  callToApply(false);
   applicationContent.hidden = true;
   thankYou.hidden = false;
   const notifyLine = isMissing(siteConfig.notifyDate)
@@ -391,6 +399,7 @@ wireConfigLinks();
 if (state.submitted) renderThankYou();
 else if (applicationsClosed) renderClosed();
 else {
+  callToApply(true);
   countOnly("view", state.step);
   renderStep(false);
 }
