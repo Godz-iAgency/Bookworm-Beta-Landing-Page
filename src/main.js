@@ -16,7 +16,7 @@ const stepDefinitions = [
 ];
 const QUESTIONS = [
   { field: "booksPerMonth", label: "How many nonfiction books do you usually finish in a month?" },
-  { field: "commitment", label: "Can you read 15 to 20 minutes a day for 30 days?", helper: "1 new book a week, plus a short survey after each book.", highlight: true },
+  { field: "commitment", label: "Can you commit to reading 15 to 20 minutes a day for 30 days?", helper: "1 new book a week, plus a short survey after each book.", highlight: true },
   { field: "goal", label: "What do you most want to get better at?" },
   { field: "heardFrom", label: "Where did you hear about us?" },
 ];
